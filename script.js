@@ -4,134 +4,105 @@ const formulario = document.getElementById("formTorcedor");
 const lista = document.getElementById("listaTorcedores");
 const mensagem = document.getElementById("mensagem");
 const contador = document.getElementById("contador");
+const campoBusca = document.getElementById("campoBusca");
 
-
+// Array para guardar os torcedores durante o uso da página
 let torcedores = [];
 
-
-function validarEmail(email) {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(email);
+function mostrarMensagem(texto, tipo) {
+    if (tipo === "sucesso") {
+        mensagem.innerHTML = `<div class="msg-sucesso">${texto}</div>`;
+    } else {
+        mensagem.innerHTML = `<div class="msg-erro">${texto}</div>`;
+    }
 }
 
+function validarFormulario(nome, email) {
+    if (nome.length < 3) {
+        mostrarMensagem("Digite um nome com pelo menos 3 letras.", "erro");
+        return false;
+    }
 
-function exibirMensagem(texto, tipo) {
-    mensagem.textContent = texto;
+    if (email === "" || !email.includes("@") || !email.includes(".")) {
+        mostrarMensagem("Digite um e-mail válido.", "erro");
+        return false;
+    }
 
-    mensagem.style.color =
-        tipo === "sucesso" ? "#55cf83" : "#ff5555";
+    for (let i = 0; i < torcedores.length; i++) {
+        if (torcedores[i].email.toLowerCase() === email.toLowerCase()) {
+            mostrarMensagem("Este e-mail já está cadastrado.", "erro");
+            return false;
+        }
+    }
+
+    return true;
 }
-
 
 formulario.addEventListener("submit", function(event) {
-
     event.preventDefault();
 
     const nome = document.getElementById("nome").value.trim();
     const email = document.getElementById("email").value.trim();
 
-   
-    if (nome.length < 3) {
-        exibirMensagem("Digite um nome com pelo menos 3 caracteres.", "erro");
+    if (!validarFormulario(nome, email)) {
         return;
     }
 
-  
-    if (!validarEmail(email)) {
-        exibirMensagem("Digite um e-mail válido.", "erro");
-        return;
-    }
-
-    
-    const duplicado = torcedores.some(function(torcedor) {
-        return torcedor.email.toLowerCase() === email.toLowerCase();
-    });
-
-    if (duplicado) {
-        exibirMensagem("Este e-mail já está cadastrado.", "erro");
-        return;
-    }
-
-   
     const novoTorcedor = {
-        id: Date.now(),
         nome: nome,
         email: email
     };
 
-    
     torcedores.push(novoTorcedor);
-
- 
-    mostrarTorcedores();
-
-   
-    exibirMensagem("Cadastro realizado com sucesso!", "sucesso");
-
-   
+    atualizarLista();
+    mostrarMensagem("Torcedor cadastrado com sucesso!", "sucesso");
     formulario.reset();
 });
 
+campoBusca.addEventListener("input", function() {
+    atualizarLista();
+});
 
-function mostrarTorcedores() {
-
+function atualizarLista() {
+    const termoBusca = campoBusca.value.trim().toLowerCase();
     lista.innerHTML = "";
-
-    contador.textContent =
-        `${torcedores.length} TORCEDOR(ES)`;
+    contador.textContent = torcedores.length + " torcedor(es)";
 
     if (torcedores.length === 0) {
-
-        const vazio = document.createElement("p");
-        vazio.className = "empty";
-        vazio.textContent = "Ainda não há torcedores cadastrados.";
-
-        lista.appendChild(vazio);
+        lista.innerHTML = "<p class='text-secondary'>Ainda não há torcedores cadastrados.</p>";
         return;
     }
 
-    torcedores.forEach(function(torcedor) {
+    let encontrouAlgum = false;
 
-        const item = document.createElement("div");
-        item.className = "torcedor-item";
+    for (let i = 0; i < torcedores.length; i++) {
+        const nomeAtual = torcedores[i].nome.toLowerCase();
 
-        const informacoes = document.createElement("div");
+        if (termoBusca === "" || nomeAtual.includes(termoBusca)) {
+            encontrouAlgum = true;
+            lista.innerHTML += `
+                <div class="torcedor-item">
+                    <div>
+                        <strong>${torcedores[i].nome}</strong>
+                        <p>${torcedores[i].email}</p>
+                    </div>
+                    <button class="btn btn-sm btn-outline-danger" onclick="removerTorcedor(${i})">
+                        Remover
+                    </button>
+                </div>
+            `;
+        }
+    }
 
-        const nome = document.createElement("strong");
-        nome.textContent = torcedor.nome;
-
-        const email = document.createElement("p");
-        email.textContent = torcedor.email;
-
-        informacoes.appendChild(nome);
-        informacoes.appendChild(email);
-
-        const botao = document.createElement("button");
-        botao.className = "remove-btn";
-        botao.textContent = "REMOVER";
-
-        botao.addEventListener("click", function() {
-            removerTorcedor(torcedor.id);
-        });
-
-        item.appendChild(informacoes);
-        item.appendChild(botao);
-
-        lista.appendChild(item);
-    });
+    if (!encontrouAlgum) {
+        lista.innerHTML = "<p class='text-secondary'>Nenhum torcedor encontrado com esse nome.</p>";
+    }
 }
 
-
-function removerTorcedor(id) {
-
-    torcedores = torcedores.filter(function(torcedor) {
-        return torcedor.id !== id;
-    });
-
-    mostrarTorcedores();
-
-    exibirMensagem("Torcedor removido com sucesso!", "sucesso");
+function removerTorcedor(indice) {
+    torcedores.splice(indice, 1);
+    atualizarLista();
+    mostrarMensagem("Torcedor removido da lista.", "sucesso");
 }
 
-
-mostrarTorcedores();
+atualizarLista();
